@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "769955357351",
+    "project_id": "agoraa-47d91",
+    "storage_bucket": "agoraa-47d91.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:769955357351:android:77858b19ebdf5b543ab182",
+        "android_client_info": {
+          "package_name": "com.example.agora"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmtkDsfPQZaq49uGEkhF7hyLc5g8ua6VY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

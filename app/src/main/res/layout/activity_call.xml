@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000"> <FrameLayout
+    android:id="@+id/remoteVideoContainer"
+    android:layout_width="0dp"
+    android:layout_height="0dp"
+    android:layout_marginBottom="16dp"
+    app:layout_constraintBottom_toTopOf="@+id/btnMute"
+    app:layout_constraintEnd_toEndOf="parent"
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintTop_toTopOf="parent">
+
+    <FrameLayout
+        android:id="@+id/localVideoContainer"
+        android:layout_width="120dp"
+        android:layout_height="180dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp" />
+
+    <TextView
+        android:id="@+id/tvStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="16dp"
+        android:text="Waiting..."
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+</FrameLayout>
+
+    <ImageButton
+        android:id="@+id/btnMute"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:layout_margin="20dp"
+        android:layout_marginBottom="24dp"
+        android:background="@drawable/bg_btn_action"
+        android:src="@drawable/btn_speak"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <ImageButton
+        android:id="@+id/btnEndCall"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:layout_margin="20dp"
+        android:background="@drawable/bg_btn_end_call"
+        android:src="@drawable/call_end"
+        app:layout_constraintBottom_toBottomOf="@+id/btnMute"
+        app:layout_constraintEnd_toStartOf="@+id/btnMute"
+        app:layout_constraintTop_toTopOf="@+id/btnMute" />
+
+    <ImageButton
+        android:id="@+id/btnSwitchCamera"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:layout_margin="20dp"
+        android:background="@drawable/bg_btn_action"
+        android:src="@drawable/video_call"
+        app:layout_constraintBottom_toBottomOf="@+id/btnMute"
+        app:layout_constraintStart_toEndOf="@+id/btnMute"
+        app:layout_constraintTop_toTopOf="@+id/btnMute" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
