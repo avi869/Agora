@@ -2,6 +2,7 @@ package com.example.agora.presentation.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.addTextChangedListener
@@ -9,6 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.agora.R
 import com.example.agora.constants.AppConstants
 import com.example.agora.data.FirebaseRepository
+import com.example.agora.data.LocalStorage
 import com.example.agora.data.UserPreferenceManager
 import com.example.agora.databinding.ActivityHomeBinding
 import com.example.agora.model.CallRequest
@@ -17,6 +19,8 @@ import com.example.agora.model.CallType
 import com.example.agora.presentation.PreJoinDialogFragment
 import com.example.agora.presentation.viewModel.HomeViewModel
 import com.example.agora.utils.PermissionHelper
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.launch
 import kotlin.jvm.java
 
@@ -42,21 +46,15 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         binding = ActivityHomeBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        prefManager =
-            UserPreferenceManager(this)
+        prefManager = UserPreferenceManager(this)
+        myUserId = prefManager.getUserId()
 
-        myUserId =
-            prefManager.getUserId()
 
         if (myUserId != 0) {
-
-            binding.etMyId.setText(
-                myUserId.toString()
-            )
+            binding.etMyId.setText(myUserId.toString())
         }
 
         firebaseRepository.observeCallRequest("room") { request ->
@@ -77,6 +75,21 @@ class HomeActivity : AppCompatActivity() {
 
         setupListners()
         observeState()
+
+        FirebaseMessaging.getInstance().token
+            .addOnSuccessListener { token ->
+
+                FirebaseDatabase.getInstance()
+                    .getReference("users")
+                    .child(myUserId.toString())
+                    .child("fcmToken")
+                    .setValue(token)
+
+                Log.d("FCM_TOKEN", token)
+            }
+
+        val localStorage = LocalStorage(this)
+        Log.d("LOCAL_USER_ID", "Saved User ID = ${localStorage.getUserId()}")
     }
 
     private fun openIncomingCall(request: CallRequest) {
@@ -129,10 +142,7 @@ class HomeActivity : AppCompatActivity() {
     private fun showPreJoinDialog() {
         PreJoinDialogFragment { callType ->
             initiateCall(callType)
-        }.show(
-            supportFragmentManager,
-            "pre_join"
-        )
+        }.show(supportFragmentManager, "pre_join")
     }
 
     private fun initiateCall(callType: CallType) {

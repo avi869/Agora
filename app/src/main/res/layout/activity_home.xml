@@ -28,7 +28,7 @@
         android:id="@+id/btnJoin"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="Join Call"
+        android:text="Request"
         android:enabled="false"
         android:layout_marginHorizontal="24dp"
         android:layout_marginTop="16dp"
