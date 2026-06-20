@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.StateFlow
 
 class AgoraRepository {
     private var rtcEngine: RtcEngine? = null
-
     private val _callState = MutableStateFlow<CallUiState>(CallUiState.Idle)
     val callState: StateFlow<CallUiState> = _callState
 
@@ -33,9 +32,20 @@ class AgoraRepository {
             Log.d("AgoraRepo", "Remote user offline: $uid")
             _callState.value = CallUiState.RemoteUserLeft
         }
+//        override fun onError(err: Int) {
+//            Log.e("AgoraRepo", "Error code: $err")
+//            _callState.value = CallUiState.Error("Agora SDK Error: $err")
+//        }
         override fun onError(err: Int) {
-            Log.e("AgoraRepo", "Error code: $err")
+            // Log general SDK errors (e.g. -2 for invalid argument, or authentication errors)
+            Log.e("AgoraRepo", "Agora SDK Error code: $err")
             _callState.value = CallUiState.Error("Agora SDK Error: $err")
+        }
+        override fun onTokenPrivilegeWillExpire(token: String?) {
+            Log.w("AgoraRepo", "Token is about to expire soon!")
+        }
+        override fun onRequestToken() {
+            Log.e("AgoraRepo", "Token has expired or is invalid!")
         }
 
         // connection state management
@@ -44,30 +54,21 @@ class AgoraRepository {
             when(state) {
 
                 Constants.CONNECTION_STATE_CONNECTING ->
-                    _callState.value =
-                        CallUiState.Connecting
+                    _callState.value = CallUiState.Connecting
 
                 Constants.CONNECTION_STATE_CONNECTED ->
-                    _callState.value =
-                        CallUiState.Connected
+                    _callState.value = CallUiState.Connected
 
                 Constants.CONNECTION_STATE_RECONNECTING ->
-                    _callState.value =
-                        CallUiState.Reconnecting
+                    _callState.value = CallUiState.Reconnecting
 
                 Constants.CONNECTION_STATE_FAILED ->
-                    _callState.value =
-                        CallUiState.Error(
-                            "Connection Failed"
-                        )
+                    _callState.value = CallUiState.Error("Connection Failed")
             }
         }
     }
 
-    fun initialize(
-        context: Context,
-        appId: String,
-    ) {
+    fun initialize(context: Context, appId: String, ) {
 
         if (rtcEngine != null) return
 
@@ -115,6 +116,7 @@ class AgoraRepository {
         options.publishMicrophoneTrack = true
 
        val result = rtcEngine?.joinChannel(AppConstants.AGORA_TOKEN, channelId, 0, options)
+        Log.d("AgoraRepo", "joinChannel initiated for channel: '$channelId' (Result code: $result)")
         Log.d("AgoraRepo", "joinChannel result = $result")
         Log.d("AgoraRepo", "Channel: $channelId")
         Log.d("AgoraRepo", "Token: ${AppConstants.AGORA_TOKEN.take(15)}...")

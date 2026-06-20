@@ -1,6 +1,7 @@
 package com.example.agora.presentation.ui
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.enableEdgeToEdge
@@ -8,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.lifecycleScope
 import com.example.agora.R
+import com.example.agora.api.BackendRepository
 import com.example.agora.constants.AppConstants
 import com.example.agora.data.FirebaseRepository
 import com.example.agora.data.LocalStorage
@@ -22,6 +24,10 @@ import com.example.agora.utils.PermissionHelper
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.launch
+import android.Manifest
+import android.widget.Toast
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlin.jvm.java
 
 class HomeActivity : AppCompatActivity() {
@@ -29,10 +35,12 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
     private val viewModel = HomeViewModel()
 
+    protected val backendRepository = BackendRepository()
     private val firebaseRepository = FirebaseRepository()
 
     private lateinit var prefManager: UserPreferenceManager
 
+    private var timeoutJob: Job? = null
     private var myUserId = 0
     private var isCallNavigated = false
     companion object {
@@ -49,6 +57,12 @@ class HomeActivity : AppCompatActivity() {
         binding = ActivityHomeBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
+        }
+
+
         prefManager = UserPreferenceManager(this)
         myUserId = prefManager.getUserId()
 
@@ -57,21 +71,50 @@ class HomeActivity : AppCompatActivity() {
             binding.etMyId.setText(myUserId.toString())
         }
 
+
+
         firebaseRepository.observeCallRequest("room") { request ->
-            if (request != null) {
-                if (request.receiverId == myUserId && request.status == CallStatus.RINGING) {
+            Log.d("CALL_OBSERVER", request.toString())
+
+            if (request == null) return@observeCallRequest
+
+            when {
+
+                // Receiver gets incoming call
+                request.receiverId == myUserId &&
+                        request.status == CallStatus.RINGING -> {
+
                     if (!isCallNavigated) {
                         isCallNavigated = true
                         openIncomingCall(request)
                     }
-                } else if (request.callerId == myUserId && request.status == CallStatus.ACCEPTED) {
+                }
+
+                // Caller receives accepted status
+                request.callerId == myUserId &&
+                        request.status == CallStatus.ACCEPTED -> {
+                    Log.d("CALL_ACCEPTED", "Caller received accepted status")
+
+                    timeoutJob?.cancel()
+
                     if (!isCallNavigated) {
                         isCallNavigated = true
-                        navigateToCall("room", request.callType)
+                        val finalChannelId = request.channelId.takeIf { it.isNotEmpty() } ?: "room"
+                        navigateToCall(finalChannelId, request.callType)
                     }
+                }
+
+                // Call ended / missed
+                request.status == CallStatus.ENDED -> {
+
+                    timeoutJob?.cancel()
+
+                    Toast.makeText(this, "Call Ended", Toast.LENGTH_SHORT).show()
                 }
             }
         }
+
+
 
         setupListners()
         observeState()
@@ -146,25 +189,46 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun initiateCall(callType: CallType) {
+
         val myId = binding.etMyId.text.toString().toIntOrNull() ?: 0
         val receiverId = binding.etReceiverId.text.toString().toIntOrNull() ?: 0
 
-        firebaseRepository.createCallRequest(
-            CallRequest(
-                callerId = myId,
-                receiverId = receiverId,
-                channelId = "room",
-                callType = callType.name,
-                status = CallStatus.RINGING,
-                timestamp = System.currentTimeMillis()
-            )
-        )
+        // call request via backend
+        lifecycleScope.launch {
+            try {
+
+                val response = backendRepository.sendCall(
+                    callerId = myId,
+                    receiverId = receiverId,
+                    channelId = "room",
+                    callType = callType.name
+                )
+                Log.d("BACKEND", response.message ?: "")
+
+                // ONLY CALLER starts timeout
+                startCallTimeout()
+
+            } catch (e: Exception) {
+
+                Log.e("BACKEND", e.message ?: "")
+            }
+        }
     }
 
-    private fun navigateToCall(
-        channelId: String,
-        callType: String
-    ) {
+    private fun startCallTimeout() {
+
+        timeoutJob = lifecycleScope.launch {
+
+            delay(30_000)
+
+            firebaseRepository.updateStatus("room", CallStatus.ENDED)
+
+            Toast.makeText(this@HomeActivity, "Missed Call", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun navigateToCall(channelId: String, callType: String) {
+
         Intent(this, CallActivity::class.java).apply {
             putExtra(AppConstants.CHANNEL_ID_KEY, channelId)
             putExtra(AppConstants.CALL_TYPE_KEY, callType)

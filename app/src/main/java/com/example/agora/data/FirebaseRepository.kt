@@ -1,6 +1,6 @@
 package com.example.agora.data
 
-import com.google.firebase.database.*
+import android.util.Log
 import com.example.agora.model.CallRequest
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
@@ -27,16 +27,28 @@ class FirebaseRepository {
 
         callRef.child(channelId)
             .addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
 
-                    override fun onDataChange(snapshot: DataSnapshot) {
+                    Log.d("FIREBASE_RAW", snapshot.value.toString())
+                    Log.d("FIREBASE_TYPES", "callerId=${snapshot.child("callerId").value} " +
+                                "receiverId=${snapshot.child("receiverId").value}"
+                    )
+                    Log.d("FIREBASE_TYPES", snapshot.child("callerId").value?.javaClass?.simpleName.toString())
 
+                    try {
                         val request = snapshot.getValue(CallRequest::class.java)
+
+                        Log.d("CALL_REQUEST", request.toString())
                         onResult(request)
-                    }
 
-                    override fun onCancelled(error: DatabaseError) {
-
+                    } catch (e: Exception) {
+                        Log.e("FIREBASE_ERROR", e.stackTraceToString())
                     }
+                }
+                override fun onCancelled(error: DatabaseError) {
+
+                    Log.e("FIREBASE_ERROR", error.message)
+                }
                 }
             )
     }
@@ -47,24 +59,16 @@ class FirebaseRepository {
         onStatusChanged: (String?) -> Unit
     ) {
 
-        callRef
-            .child(channelId)
-            .child("status")
+        callRef.child(channelId).child("status")
             .addValueEventListener(
                 object : ValueEventListener {
 
-                    override fun onDataChange(
-                        snapshot: DataSnapshot
-                    ) {
+                    override fun onDataChange(snapshot: DataSnapshot) {
 
-                        onStatusChanged(
-                            snapshot.getValue(String::class.java)
-                        )
+                        onStatusChanged(snapshot.getValue(String::class.java))
                     }
 
-                    override fun onCancelled(
-                        error: DatabaseError
-                    ) {
+                    override fun onCancelled(error: DatabaseError) {
 
                     }
                 }
